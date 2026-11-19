@@ -6,6 +6,7 @@
 ![Version](https://img.shields.io/badge/version-1.6.0-2ea44f)
 ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-5.5.x-E7352C)
 ![Target](https://img.shields.io/badge/target-ESP32--S3-orange)
+[![License: 0BSD](https://img.shields.io/badge/license-0BSD-brightgreen)](LICENSE)
 
 [فارسی](docs/fa/README.md) · [English](docs/en/README.md) · [Official AirNgin Docs](https://docs.airngin.com/)
 
