@@ -1,0 +1,17 @@
+CONFIG_IDF_TARGET="esp32s3"
+
+# The APPLICATION owns Wi-Fi, time and the network. AirNgin runs in AIRNGIN_NETWORK_EXTERNAL mode, so the whole
+# managed runtime (Wi-Fi driver, SoftAP provisioning, HTTP server, NVS profile, AirNgin SNTP) is compiled out.
+# This also proves the example cannot depend on it, and CONFIG_HTTPD_MAX_URI_LEN is not needed.
+# CONFIG_AIRNGIN_ENABLE_MANAGED_WIFI is not set
+
+# AirNgin identity of this device (producer code + 10 digits). Replace with your device's serial.
+CONFIG_AIRNGIN_SERIAL="VTRA0000000001"
+
+# Readable AirNgin state-machine logging (network mode, credential source, clock, MQTT). Passwords are never printed.
+CONFIG_AIRNGIN_DIAGNOSTIC_LOGS=y
+# CONFIG_AIRNGIN_DIAGNOSTIC_VERBOSE is not set
+# CONFIG_AIRNGIN_DIAGNOSTIC_LOG_SECRETS is not set
+
+# Only needed when CONFIG_AIRNGIN_ENABLE_CLOUD_DATABASE=y (HTTPS + certificate bundle add ~100 KB); harmless otherwise.
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y

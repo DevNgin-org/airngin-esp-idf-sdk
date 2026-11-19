@@ -1,0 +1,46 @@
+menu "GPIO switch"
+    config SWITCH_GPIO
+        int "Output GPIO (-1 disables all hardware writes)"
+        range -1 48
+        default -1
+    config SWITCH_ACTIVE_LOW
+        bool "Output is active LOW"
+        default n
+endmenu
+
+menu "Provisioning button"
+    config PROVISIONING_BUTTON_GPIO
+        int "Provisioning input GPIO (active LOW, internal pull-up; -1 disables)"
+        range -1 48
+        default 16
+        help
+            Hold this pin LOW (to GND) for CONFIG_PROVISIONING_BUTTON_HOLD_MS to toggle provisioning: from
+            normal operation it calls airngin_request_provisioning(); while provisioning is active it calls
+            airngin_cancel_provisioning(). A short press does nothing. MANAGED_WIFI mode only. Must differ from
+            the output GPIO and must not be a flash/PSRAM pin (26-37 on ESP32-S3 N16R8 modules).
+    config PROVISIONING_BUTTON_HOLD_MS
+        int "Continuous hold time that triggers the action (ms)"
+        range 1000 60000
+        default 10000
+    config PROVISIONING_BUTTON_DEBOUNCE_MS
+        int "Debounce time (ms)"
+        range 5 500
+        default 50
+endmenu
+
+config AIRNGIN_SERIAL_TEST_CONSOLE
+    bool "Enable unified AirNgin SDK serial test console"
+    default n
+    help
+        Build one development-only interactive serial console for manually exercising
+        AirNgin public APIs. Some commands may consume wallet credit. Nothing is sent
+        automatically.
+
+config AIRNGIN_ALLOW_INSECURE_MQTT_TEST
+    bool "DANGEROUS: compile insecure MQTT test commands"
+    depends on AIRNGIN_SERIAL_TEST_CONSOLE
+    default n
+    help
+        Expose test-only MQTT TLS on/off commands. This does not prove that AirNgin has
+        a plaintext MQTT endpoint. Unless server support is independently confirmed,
+        TLS off remains ESP_ERR_NOT_SUPPORTED. Never enable in production.

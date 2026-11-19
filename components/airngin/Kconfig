@@ -1,0 +1,198 @@
+menu "AirNgin SDK configuration"
+
+config AIRNGIN_PRODUCER
+    string "Producer code (4 ASCII letters/digits)"
+    default "VTRA"
+
+config AIRNGIN_SERIAL
+    string "Default device serial (producer code plus ten digits)"
+    default ""
+
+config AIRNGIN_PROVISIONING_PASSWORD
+    string "Provisioning SoftAP WPA2 password"
+    default "00000000"
+    help
+        8 to 63 printable ASCII characters. Applications may override this
+        through airngin_config_t before airngin_init().
+        The default is a publicly known value: set a per-product password for
+        anything but bench use, because anyone who can join the provisioning
+        access point can submit a configuration.
+
+config AIRNGIN_USE_AES
+    bool "Application-layer AES-256-GCM protocol (topics with /AES)"
+    default n
+    help
+        Compile-time protocol mode; a firmware build is either PLAIN or AES for its whole life.
+        n (default): PLAIN. Topics <project>/DeviceToServer and <project>/ServerToDevice/<serial>,
+                     JSON exactly as before.
+        y:           AES. The same JSON is sealed in the AirNgin AES-256-GCM envelope and exchanged on
+                     <project>/DeviceToServer/AES and <project>/ServerToDevice/<serial>/AES.
+                     A valid 32-byte Base64 "encryptionKey" is REQUIRED (provisioning payload, or
+                     airngin_cloud_credentials_t.encryption_key in EXTERNAL mode) and a trusted UTC clock
+                     is needed (envelope timestamp, 60 s window). There is never a plaintext fallback.
+        MQTT always runs over TLS (port 8883); AES is an additional application layer on top of TLS.
+        This switch is independent of the AIRNGIN_DIAGNOSTIC_* options.
+
+config AIRNGIN_NOTIFICATION_AES_CONFIRMED
+    bool "AES builds: allow notifications on the /AES topics (server support confirmed)"
+    default n
+    help
+        Only relevant with AIRNGIN_USE_AES=y. The AirNgin documentation lists the notification topics without /AES;
+        one client library (AirNginEdge) uses <project>/SendNotificationToCenter/AES and .../SendNotificationToUser/AES,
+        but no backend code confirms it. While this is n, airngin_send_notification_to_*() return ESP_ERR_NOT_SUPPORTED in
+        an AES build - the SDK never downgrades to plaintext. Set y ONLY after the AirNgin server team confirmed the
+        /AES notification topics; the message is then sealed with the normal AES envelope.
+
+config AIRNGIN_NOTIFICATION_TYPE_AS_STRING
+    bool "SendNotificationToUser: send \"type\" as a JSON string (\"20\") instead of a number (20)"
+    default n
+    help
+        Compatibility switch for an unproven detail. The newest shipped clients (pool-controller bridge, AirNginEdge)
+        send a number ({"code":"..","type":30}); the older Arduino libraries send a string ({"code":"..","type":"30"}).
+        The default follows the AirNgin documentation (numeric values). Change only if the server rejects numbers.
+
+config AIRNGIN_ENABLE_CLOUD_DATABASE
+    bool "Include the AirNgin Cloud Database client (HTTPS API, optional, can be billed)"
+    default n
+    select MBEDTLS_CERTIFICATE_BUNDLE
+    help
+        airngin_database_set/get/delete. The Cloud Database is an HTTPS API of app.airngin.com (not MQTT). The server
+        certificate is verified with ESP-IDF's certificate bundle (selected automatically). Use of the service may be charged
+        to the project owner's wallet: enable it only if the product is meant to use it.
+
+config AIRNGIN_DATABASE_ALLOW_IN_AES_BUILD
+    bool "Allow the Cloud Database in AIRNGIN_USE_AES builds"
+    depends on AIRNGIN_ENABLE_CLOUD_DATABASE
+    default n
+    help
+        The Cloud Database has no application-layer AES variant: the key/value and the device credentials travel over TLS only.
+        Until you accept that, database calls return ESP_ERR_NOT_SUPPORTED in an AES build. No effect in PLAIN builds.
+
+config AIRNGIN_DATABASE_LOG_REQUEST_PARAMS
+    bool "DANGEROUS: log Cloud Database request parameters in plain text"
+    depends on AIRNGIN_ENABLE_CLOUD_DATABASE
+    default n
+    help
+        TEMPORARY hardware debugging only. Prints the complete Cloud Database request,
+        including the MQTT username/password, their bytes in hexadecimal, and the exact
+        URL-encoded body/query sent over HTTPS. This is independent of the normal secret
+        diagnostic setting. Never enable it in production firmware.
+
+config AIRNGIN_DATABASE_VALUE_MAX
+    int "Largest value the SDK accepts (bytes) - SDK limit"
+    depends on AIRNGIN_ENABLE_CLOUD_DATABASE
+    range 1 10240
+    default 4096
+    help
+        An SDK memory bound, not an official limit. The server applies its own maximum (10240 bytes in the backend
+        configuration this SDK was written against) and answers with an error if it is exceeded.
+
+config AIRNGIN_DATABASE_TIMEOUT_MS
+    int "Total time allowed for one request (ms)"
+    depends on AIRNGIN_ENABLE_CLOUD_DATABASE
+    range 3000 60000
+    default 15000
+
+config AIRNGIN_DATABASE_TASK_STACK_SIZE
+    int "Stack of the short-lived Cloud Database worker task (bytes)"
+    depends on AIRNGIN_ENABLE_CLOUD_DATABASE
+    range 6144 16384
+    default 8192
+
+config AIRNGIN_ENABLE_MANAGED_WIFI
+    bool "Include the managed Wi-Fi runtime (AIRNGIN_NETWORK_MANAGED_WIFI)"
+    default y
+    help
+        Compiles the Wi-Fi/netif/SNTP/provisioning runtime (esp_wifi, esp_http_server, nvs_flash).
+        Disable it for applications that only use AIRNGIN_NETWORK_EXTERNAL: the component then
+        contains no Wi-Fi, SoftAP, HTTP-server, NVS-profile or SNTP code and does not need
+        CONFIG_HTTPD_MAX_URI_LEN. With it disabled, airngin_init() rejects
+        AIRNGIN_NETWORK_MANAGED_WIFI with ESP_ERR_NOT_SUPPORTED.
+
+config AIRNGIN_EXTERNAL_RECONNECT_DELAY_MS
+    int "EXTERNAL mode: delay before MQTT/TLS starts after the network comes up (ms)"
+    range 0 60000
+    default 3000
+    help
+        Used only with AIRNGIN_NETWORK_EXTERNAL (managed Wi-Fi keeps its 60 s restoration delay).
+        After the host reports "network up", and after a runtime credential replacement, AirNgin waits
+        this long before starting TLS. It exists only to avoid starting TLS in the same instant as the
+        notification; it is not a network-stabilization delay. If the clock is still untrusted when it
+        expires, MQTT starts as soon as the clock becomes trusted. A broker failure while the network is up
+        keeps the usual 60 s MQTT back-off. Overridable per application with
+        airngin_config_t.external_reconnect_delay_ms.
+
+config AIRNGIN_TASK_STACK_SIZE
+    int "AirNgin owner task stack size (bytes)"
+    range 8192 65536
+    default 16384
+    help
+        Stack of the "airngin_owner" task, which runs the Wi-Fi/MQTT service
+        loop and your command callback. 16384 leaves ample margin for the
+        TLS-adjacent call chains, cJSON parsing of a 4096-byte payload and a
+        moderately deep application command handler. Lower it only after
+        measuring with AIRNGIN_STACK_DIAGNOSTICS on target hardware.
+
+config AIRNGIN_COMMAND_QUEUE_DEPTH
+    int "Inbound command queue depth"
+    range 1 32
+    default 8
+    help
+        Number of complete inbound MQTT commands buffered between the MQTT
+        task and the owner task. Each slot costs about 4.1 KB of heap. When the
+        queue is full the newest command is dropped, counted and logged (never
+        blocks the MQTT task, never grows without bound).
+
+config AIRNGIN_TX_QUEUE_DEPTH
+    int "Outbound (publish/report) queue depth"
+    range 1 32
+    default 8
+    help
+        Maximum number of queued airngin_publish()/airngin_report() messages awaiting transmission
+        by the owner task. The queue holds pointers to exact-size heap blocks (about 10 bytes of
+        overhead plus the key and value text, at most about 590 bytes each), so the worst case
+        is depth x 590 bytes and the typical case is far smaller. When full, publish returns
+        ESP_ERR_NO_MEM and counts tx_rejected. Never grows beyond this depth.
+
+config AIRNGIN_DIAGNOSTIC_LOGS
+    bool "Detailed AirNgin diagnostic logging (development)"
+    default n
+    help
+        Master switch for readable state-machine diagnostics (tags AG_LIFE, AG_NET, AG_WIFI, AG_TIME,
+        AG_PROV, AG_NVS, AG_MQTT, AG_PROTO, AG_TX, AG_RX, AG_CMD, AG_EXT, AG_DIAG). When disabled
+        all of it is compiled out (no strings, no fingerprint computation, no helper code); ordinary
+        warnings and errors stay. It never changes behaviour or timing of the protocol.
+        Secrets are never printed (only lengths and a short SHA-256 fingerprint) unless
+        AIRNGIN_DIAGNOSTIC_LOG_SECRETS is also enabled.
+
+config AIRNGIN_DIAGNOSTIC_VERBOSE
+    bool "Verbose diagnostics (topics, payload text, queue details, heap/stack snapshots)"
+    depends on AIRNGIN_DIAGNOSTIC_LOGS
+    default n
+    help
+        Adds payload lengths and text of ordinary MQTT commands/telemetry, queue depths, internal retry reasons
+        and heap / owner-stack snapshots at key points. Still never prints passwords unless
+        AIRNGIN_DIAGNOSTIC_LOG_SECRETS is enabled.
+
+config AIRNGIN_DIAGNOSTIC_LOG_SECRETS
+    bool "DANGEROUS: also log secrets in plain text (hardware debugging only)"
+    depends on AIRNGIN_DIAGNOSTIC_LOGS
+    default n
+    help
+        Prints the exact provisioning data received over HTTP, the parsed fields, the stored profile, the NVS
+        read-back and the credentials handed to esp-mqtt - INCLUDING Wi-Fi and MQTT passwords - with
+        escaped invisible characters (and hex dumps when verbose). A boot warning is printed.
+        NEVER enable this in a production build. The provisioning SoftAP password is still never printed.
+
+config AIRNGIN_STACK_DIAGNOSTICS
+    bool "Log owner task stack high-water mark after each command (debug)"
+    default n
+    help
+        Debug/validation aid. Logs uxTaskGetStackHighWaterMark() of the owner
+        task once per processed command. Leave disabled in production.
+
+comment "Managed mode provisioning needs CONFIG_HTTPD_MAX_URI_LEN >= 12298 (HTTP Server menu)"
+comment "and CONFIG_HTTPD_LOG_PURGE_DATA disabled. The build fails with a clear"
+comment "message if the application configuration is insufficient."
+
+endmenu

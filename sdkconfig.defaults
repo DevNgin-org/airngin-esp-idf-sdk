@@ -1,0 +1,30 @@
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# The diagnostics-enabled hardware-test image is ~99% of the default 1 MB app partition in PLAIN and does not fit in AES.
+# "Single factory app (large)": same NVS location (0x9000), so stored profiles survive; flash the new partition table once.
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_40M=y
+
+# --- Required by the AirNgin component (the build fails with a clear message otherwise) ---
+# Legacy GET /set?data=... carries a percent-encoded 4096-byte JSON profile.
+CONFIG_HTTPD_MAX_URI_LEN=12298
+# Provisioning data must never be logged by the HTTP server.
+# CONFIG_HTTPD_LOG_PURGE_DATA is not set
+
+CONFIG_AIRNGIN_PRODUCER="VTRA"
+CONFIG_AIRNGIN_PROVISIONING_PASSWORD="00000000"
+CONFIG_AIRNGIN_TASK_STACK_SIZE=16384
+CONFIG_AIRNGIN_COMMAND_QUEUE_DEPTH=8
+
+# --- HARDWARE DEBUGGING ONLY: detailed AirNgin diagnostics, INCLUDING plain-text credentials ---
+# Turn all three off (or delete these lines and run `idf.py reconfigure`) before any production build.
+CONFIG_AIRNGIN_DIAGNOSTIC_LOGS=y
+CONFIG_AIRNGIN_DIAGNOSTIC_VERBOSE=y
+CONFIG_AIRNGIN_DIAGNOSTIC_LOG_SECRETS=y
+
+# --- AirNgin application protocol (compile-time, independent of the diagnostics above) ---------------------
+# n (default): PLAIN topics <project>/DeviceToServer and <project>/ServerToDevice/<serial>
+# y          : AES-256-GCM envelope on the /AES topics; provisioning MUST then carry a valid "encryptionKey".
+# CONFIG_AIRNGIN_USE_AES=y

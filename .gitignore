@@ -1,0 +1,36 @@
+# ESP-IDF build output and generated configuration
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+**/sdkconfig
+**/sdkconfig.old
+
+# Editor and operating-system metadata
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+
+# Local environment and credentials
+.env
+.env.*
+*.local
+*.key
+*.p12
+*.pfx
+
+# Compiled artifacts
+*.bin
+*.elf
+*.map
+*.uf2
+*.o
+*.a
+
+# Test and coverage output
+coverage/
+*.gcda
+*.gcno
+*.gcov

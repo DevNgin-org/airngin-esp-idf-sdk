@@ -1,0 +1,62 @@
+menu "AirNgin external-network example"
+
+    config EXAMPLE_WIFI_SSID
+        string "Wi-Fi SSID (owned and connected by THIS application)"
+        default "my-network"
+
+    config EXAMPLE_WIFI_PASSWORD
+        string "Wi-Fi password (empty = open network)"
+        default ""
+
+    config EXAMPLE_SNTP_SERVER
+        string "NTP server used by THIS application"
+        default "pool.ntp.org"
+
+    config EXAMPLE_AIRNGIN_PROJECT_CODE
+        string "AirNgin project code"
+        default ""
+        help
+            Required. Never commit real values.
+
+    config EXAMPLE_AIRNGIN_BROKER_HOST
+        string "AirNgin broker host"
+        default "mqtt.airngin.com"
+
+    config EXAMPLE_AIRNGIN_USERNAME
+        string "AirNgin MQTT user name"
+        default ""
+        help
+            Required. Never commit real values.
+
+    config EXAMPLE_AIRNGIN_PASSWORD
+        string "AirNgin MQTT password"
+        default ""
+        help
+            Required. Never commit real values.
+
+    config EXAMPLE_AIRNGIN_CLIENT_ID
+        string "AirNgin MQTT client id"
+        default ""
+        help
+            Required. Never commit real values.
+
+    config EXAMPLE_AIRNGIN_ENCRYPTION_KEY
+        string "AirNgin AES key (Base64 of 32 bytes)"
+        default ""
+        help
+            Only used when the AirNgin component is built with CONFIG_AIRNGIN_USE_AES=y (application-layer
+            AES-256-GCM, topics with /AES). Ignored in the default PLAIN build. Never commit real values.
+
+
+    choice EXAMPLE_AIRNGIN_TIME_FEED
+        prompt "AirNgin time feed (free; the server broadcasts about every 5 minutes)"
+        default EXAMPLE_AIRNGIN_TIME_FEED_OFF
+        config EXAMPLE_AIRNGIN_TIME_FEED_OFF
+            bool "off"
+        config EXAMPLE_AIRNGIN_TIME_FEED_UTC
+            bool "UTC (<project>/Time)"
+        config EXAMPLE_AIRNGIN_TIME_FEED_TEHRAN
+            bool "Tehran (<project>/Time/Tehran)"
+    endchoice
+
+endmenu
