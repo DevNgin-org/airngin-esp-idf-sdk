@@ -146,3 +146,7 @@ The root hardware-test app uses the **Single App Large** partition layout becaus
 ## Compatibility note
 
 `components/airngin_native` exists only as a deprecated source-compatibility shim. It cannot register the modern command/event handlers and should not be used for new integrations. See [MIGRATION.md](MIGRATION.md) for historical migration notes.
+
+## [Try it yourself](examples/dual_switch)
+
+Configure like minimal_consumer. Set ch1 and ch2 to on, then ch1 to off. Check the log for ch1=0 ch2=1. Both switches are virtual.
